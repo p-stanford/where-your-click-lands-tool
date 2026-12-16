@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where your click lands</title>
+<meta name="claude:search" content="An interactive calculator that traces a day of AI prompts, AI images and video streaming through three links: your device, the network and the data center. It shows the energy of each link and how the carbon of the data center part changes with the US state whose grid powers it, using published, dated sources. Steel-grey control-panel look with a drawn device, network and server building.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#22272b);--ink:light-dark(#0b0c0d,#eef1f3);
+--mute:light-dark(#4a535b,#a7b0b8);--line:light-dark(#b6bfc6,#3a4248);--red:#e8251a;
+--dev:light-dark(#0b0c0d,#eef1f3);--net:light-dark(#7d8a94,#8f9ba5);--dc:#e8251a;--card:light-dark(#ffffff,#1c2024)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.01em}
+h2{font-size:clamp(24px,3.2vw,34px);margin-bottom:14px}
+h3{font-size:19px;line-height:1.2;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.panel{background:var(--panel)}
+.lede{font-size:clamp(17px,2vw,20px);color:var(--mute);margin-top:12px;max-width:60ch}
+.top{display:grid;gap:clamp(20px,3vw,40px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+
+/* controls */
+.ctl{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 10px 10px 14px}
+.row b{display:block;font-weight:600}
+.row small{color:var(--mute);font-size:13px;display:block;line-height:1.3}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 22px/1 Inter,sans-serif;cursor:pointer}
+.step button:active{transform:translateY(1px)}
+.step output{width:3.2em;text-align:center;font:700 22px "Inter Tight",sans-serif}
+button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label.sel{display:grid;gap:6px;background:var(--card);border-radius:12px;padding:12px 14px}
+label.sel b{font-weight:600}
+select{font:16px Inter,sans-serif;min-height:44px;width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+
+/* picture */
+.chain{background:var(--card);border-radius:16px;padding:clamp(14px,2vw,22px)}
+.chain svg{display:block;width:100%;height:auto}
+.legs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;text-align:center}
+.legs div{padding:6px 2px}
+.legs .v{font:700 clamp(20px,3vw,30px) "Inter Tight",sans-serif;display:block}
+.legs .u{font-size:13px;color:var(--mute);display:block}
+.legs .c{font-size:14px;display:block;margin-top:2px}
+.legs .dc .v{color:var(--red)}
+.stack{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:14px 0 6px;background:var(--panel)}
+.stack i{display:block;height:100%}
+.tot{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;margin-top:10px}
+.tot span{color:var(--mute);font-size:14px}
+.tot strong{font:700 clamp(26px,3.4vw,36px) "Inter Tight",sans-serif}
+.insight{margin-top:14px;border-left:4px solid var(--red);padding:2px 0 2px 12px;font-size:17px}
+
+/* compare bars */
+.cmp{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:15px}
+.bar .t{height:22px;background:var(--panel);border-radius:4px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--net)}
+.bar.on .t i{background:var(--red)}
+.bar.on{font-weight:600}
+.bar .n{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.bar{grid-template-columns:minmax(0,1fr) 4.6em}.bar .t{grid-column:1/-1;grid-row:2}}
+
+.big{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){.big{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fig b{display:block;font:700 clamp(30px,4vw,44px) "Inter Tight",sans-serif;line-height:1.05}
+.fig b.r{color:var(--red)}
+.fig p{font-size:15px;color:var(--mute);margin-top:6px}
+
+.two{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+code{font-size:14px;overflow-wrap:anywhere;background:var(--panel);padding:1px 5px;border-radius:4px}
+ul{padding-left:1.2em;margin:0}
+li{margin-bottom:8px;max-width:70ch}
+ol.src{padding-left:1.4em;margin:0}
+ol.src li{font-size:15px}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.stack i,.bar .t i{transition:width .25s ease}}
+</style>
+</head>
+<body>
+
+<header class="band panel">
+ <div class="wrap top">
+  <div>
+   <h1>Where your click lands</h1>
+   <p class="lede">Every prompt, picture and video runs through three links: your device, the network and a data center. Set up a typical day and see how much energy each link uses, and how the data center's carbon changes with the state it sits in.</p>
+
+   <div class="ctl" style="margin-top:22px">
+    <div class="row"><div><b>AI chat prompts</b><small>text questions to an AI assistant</small></div>
+     <div class="step"><button type="button" id="p-" aria-label="Fewer prompts">−</button><output id="pv">20</output><button type="button" id="p+" aria-label="More prompts">+</button></div></div>
+    <div class="row"><div><b>AI images</b><small>pictures made by an AI image model</small></div>
+     <div class="step"><button type="button" id="i-" aria-label="Fewer images">−</button><output id="iv">2</output><button type="button" id="i+" aria-label="More images">+</button></div></div>
+    <div class="row"><div><b>Hours of video</b><small>streaming shows or clips</small></div>
+     <div class="step"><button type="button" id="v-" aria-label="Less video">−</button><output id="vv">2</output><button type="button" id="v+" aria-label="More video">+</button></div></div>
+    <label class="sel" for="loc"><b>Where is the data center?</b>
+     <select id="loc"></select>
+     <span class="note" id="locnote"></span>
+    </label>
+   </div>
+   <p class="note" style="margin-top:10px">Starts on a sample day: 20 prompts, 2 images, 2 hours of video.</p>
+  </div>
+
+  <div class="chain" aria-live="polite">
+   <svg viewBox="0 0 640 256" role="img" aria-labelledby="pic-t">
+    <title id="pic-t">Your device, connected by network cables and towers to a data center building full of server racks</title>
+    <defs>
+     <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4a57"/><stop offset="1" stop-color="#11171c"/></linearGradient>
+     <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf0"/><stop offset="1" stop-color="#b9c2c9"/></linearGradient>
+    </defs>
+    <ellipse cx="320" cy="228" rx="310" ry="10" fill="var(--panel)"/>
+    <!-- device: TV + phone -->
+    <rect x="22" y="92" width="132" height="84" rx="6" fill="#0b0c0d"/>
+    <rect x="28" y="98" width="120" height="70" rx="3" fill="url(#scr)"/>
+    <path d="M28 98h120l-70 70H28z" fill="#ffffff" opacity=".07"/>
+    <rect x="80" y="176" width="16" height="22" fill="#5b656d"/>
+    <rect x="58" y="198" width="60" height="8" rx="3" fill="#3b4349"/>
+    <rect x="132" y="146" width="34" height="62" rx="6" fill="#0b0c0d"/>
+    <rect x="135" y="152" width="28" height="48" rx="3" fill="url(#scr)"/>
+    <circle cx="149" cy="204" r="2" fill="#5b656d"/>
+    <!-- network -->
+    <path d="M168 176 C 220 176, 230 120, 280 120 S 350 170, 400 150 S 440 120, 466 128" fill="none" stroke="var(--net)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 10"/>
+    <g transform="translate(286 70)">
+     <path d="M0 140 L18 0 L36 140" fill="none" stroke="var(--net)" stroke-width="4"/>
+     <path d="M6 95 H30 M10 60 H26 M14 28 H22" stroke="var(--net)" stroke-width="3"/>
+     <path d="M-10 6 a24 24 0 0 1 56 0" fill="none" stroke="var(--net)" stroke-width="3" opacity=".7"/>
+     <path d="M-22 -4 a38 38 0 0 1 80 0" fill="none" stroke="var(--net)" stroke-width="3" opacity=".4"/>
+    </g>
+    <!-- data center -->
+    <rect x="470" y="70" width="156" height="140" fill="url(#wall)"/>
+    <rect x="470" y="70" width="156" height="10" fill="#8f9ba5"/>
+    <polygon points="626,70 640,80 640,210 626,210" fill="#8a959e"/>
+    <rect x="488" y="52" width="26" height="18" fill="#9aa5ae"/><rect x="522" y="52" width="26" height="18" fill="#9aa5ae"/><rect x="556" y="52" width="26" height="18" fill="#9aa5ae"/>
+    <g fill="#1a1f23">
+     <rect x="484" y="94" width="30" height="100" rx="2"/><rect x="522" y="94" width="30" height="100" rx="2"/><rect x="560" y="94" width="30" height="100" rx="2"/><rect x="598" y="94" width="20" height="100" rx="2"/>
+    </g>
+    <g id="leds"></g>
+    <text x="548" y="244" text-anchor="middle" font-size="22" font-weight="600" font-family="Inter,sans-serif" fill="var(--ink)">Data center</text>
+    <text x="303" y="244" text-anchor="middle" font-size="22" font-weight="600" font-family="Inter,sans-serif" fill="var(--ink)">Network</text>
+    <text x="94" y="244" text-anchor="middle" font-size="22" font-weight="600" font-family="Inter,sans-serif" fill="var(--ink)">Your devices</text>
+   </svg>
+   <div class="legs">
+    <div><span class="v" id="e-dev">–</span><span class="u">Wh</span><span class="c" id="c-dev"></span></div>
+    <div><span class="v" id="e-net">–</span><span class="u">Wh</span><span class="c" id="c-net"></span></div>
+    <div class="dc"><span class="v" id="e-dc">–</span><span class="u">Wh</span><span class="c" id="c-dc"></span></div>
+   </div>
+   <div class="stack" aria-hidden="true"><i id="s-dev" style="background:var(--dev)"></i><i id="s-net" style="background:var(--net)"></i><i id="s-dc" style="background:var(--dc)"></i></div>
+   <div class="tot"><div><span>Your day in energy</span><br><strong id="tot-e">–</strong></div><div><span>and in carbon</span><br><strong id="tot-c">–</strong></div><div><span>Data center share of energy</span><br><strong id="dc-share">–</strong></div></div>
+   <p class="insight" id="insight"></p>
+  </div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>Same day, different grid</h2>
+   <p>The data center part of your day, in grams of CO₂, if the same servers drew power from each place. Your device and network stay on the U.S. average grid.</p>
+   <div class="cmp" id="cmp"></div>
+   <p class="note" style="margin-top:10px">State values are the average carbon intensity of the power plants supplying hyperscale data centers in that state, May 2024 – April 2025 (Guidi et al., June 2026, Table 1).</p>
+  </div>
+  <div>
+   <h2>The server room behind it</h2>
+   <div class="big" style="grid-template-columns:minmax(0,1fr)">
+    <div class="fig"><b class="r" id="people">–</b><p>people living your digital day would use as much electricity, in the data center link alone, as one average Virginia hyperscale data center does in a year (about 0.15 TWh). Virginia has 142 of them.</p></div>
+    <div class="fig"><b>545 g</b><p>of CO₂ per kWh is the average for electricity attributed to 403 U.S. hyperscale data centers, about 48% above the 370 g U.S. grid average. About 54% of it came from fossil fuels (Guidi et al., 2026).</p></div>
+   </div>
+   <p class="note">Hyperscale data centers also train AI models and run business software, so this is a sense of scale, not a claim that consumers fill them.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band panel">
+ <div class="wrap">
+  <h2>Why this matters now</h2>
+  <div class="big">
+   <div class="fig"><b>4.4%</b><p>of U.S. electricity went to data centers in 2023 (176 TWh). The projection for 2028 is 6.7–12% (325–580 TWh). U.S. DOE / Lawrence Berkeley National Laboratory, Dec 20, 2024.</p></div>
+   <div class="fig"><b>415 TWh</b><p>used by data centers worldwide in 2024, about 1.5% of global electricity, heading to about 945 TWh by 2030 in the base case. IEA, <i>Energy and AI</i>, April 2025.</p></div>
+   <div class="fig"><b class="r">33×</b><p>less energy per median Gemini text prompt in May 2025 than a year earlier, from Google's efficiency work (Elsworth et al., Aug 2025). Efficiency gains are real, yet total data center demand keeps rising.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="math">
+ <div class="wrap">
+  <h2>Show the math</h2>
+  <p>Energy for each link = count × energy per unit. Carbon = data center energy × the grid you picked + (device + network energy) × U.S. average grid (370 g CO₂/kWh). 1 Wh = 0.001 kWh.</p>
+  <div class="scroll">
+   <table>
+    <thead><tr><th>Activity, per unit</th><th>Device</th><th>Network</th><th>Data center</th><th>Source and notes</th></tr></thead>
+    <tbody>
+     <tr><td>AI text prompt</td><td class="num">0.03 Wh*</td><td class="num">~0 Wh*</td><td class="num">0.24 Wh</td><td>Median Gemini Apps text prompt, May 2025, including idle machines, host CPUs and cooling overhead (Elsworth et al., Aug 2025). Other assistants and long prompts may use much more.</td></tr>
+     <tr><td>AI image</td><td class="num">0.03 Wh*</td><td class="num">~0 Wh*</td><td class="num">2.9 Wh</td><td>Average of image models measured on A100 GPUs: 2.907 kWh per 1,000 images (Luccioni, Jernite &amp; Strubell, FAccT 2024). Varies widely by model; excludes cooling overhead.</td></tr>
+     <tr><td>1 hour of video</td><td class="num">55.4 Wh</td><td class="num">17.7 Wh</td><td class="num">3.9 Wh</td><td>0.077 kWh per hour (Netflix, 2019), split 72% devices, 23% networks, 5% data centers (G. Kamiya, IEA, updated Dec 10, 2020). Device mix: 70% TVs, 15% laptops, 10% tablets, 5% phones.</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="note" style="margin-top:10px">* Our own rough estimate, not from a published source: a phone drawing about 3 W for about 30 seconds while you type and read. Sending a few kilobytes of text uses a negligible share of the network.</p>
+ </div>
+</section>
+
+<section class="band panel">
+ <div class="wrap two">
+  <div>
+   <h2>What this leaves out</h2>
+   <ul>
+    <li><b>Building the hardware.</b> Manufacturing made up 86% of an iPhone 11's life-cycle carbon (Gupta et al., 2020). Making GPUs also drives toxicity and mineral use beyond carbon (Falk et al., 2026). This tool counts electricity only.</li>
+    <li><b>Water.</b> Google reports 0.26 mL of water per median prompt, about five drops (Aug 2025). Water use depends heavily on the site's cooling.</li>
+    <li><b>Time of day.</b> The same kWh is cleaner when wind and solar are high. Live grid data: Electricity Maps and WattTime.</li>
+    <li><b>Which data center serves you.</b> Providers rarely say. The state menu is a "what if", not a trace of your request.</li>
+   </ul>
+  </div>
+  <div>
+   <h2>How sure are these numbers?</h2>
+   <ul>
+    <li><b>Treat these as rough, within a factor of two or more.</b> Measurement choices alone move the same model, Llama 3.1 70B, from about 580 to 3,600 prompts per kWh, roughly 6× (Elsworth et al., 2025, Fig. 2).</li>
+    <li><b>Accounting choice matters.</b> Google reports 0.03 g CO₂e per prompt using market-based accounting, which credits clean-energy purchases. With its location-based 2024 grid factor (345 g/kWh) the same 0.24 Wh is about 0.08 g. Both appear in the menu.</li>
+    <li><b>Streaming data is from 2019.</b> Devices and networks have become more efficient since, so the video figures likely run high.</li>
+    <li><b>State values are averages</b> across many data centers and one modelled load scenario (central, u = 0.58).</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap two">
+  <div>
+   <h2>Sources</h2>
+   <ol class="src">
+    <li>Guidi, G., Dominici, F., et al. (June 3, 2026). <a href="https://arxiv.org/abs/2606.05420">Assessing the carbon emissions and energy consumption of U.S. hyperscale data centers</a>. arXiv:2606.05420. Uses EPA eGRID2023.</li>
+    <li>Elsworth, C., et al. (Aug 2025). <a href="https://arxiv.org/abs/2508.15734">Measuring the environmental impact of delivering AI at Google scale</a>. arXiv:2508.15734.</li>
+    <li>Kamiya, G. (Feb 2020, updated Dec 10, 2020). <a href="https://www.iea.org/commentaries/the-carbon-footprint-of-streaming-video-fact-checking-the-headlines">The carbon footprint of streaming video: fact-checking the headlines</a>. IEA.</li>
+    <li>Luccioni, A. S., Jernite, Y., &amp; Strubell, E. (2024). <a href="https://arxiv.org/abs/2311.16863">Power hungry processing: Watts driving the cost of AI deployment?</a> ACM FAccT 2024.</li>
+    <li>U.S. Department of Energy (Dec 20, 2024). <a href="https://www.energy.gov/articles/doe-releases-new-report-evaluating-increase-electricity-demand-data-centers">DOE releases new report evaluating increase in electricity demand from data centers</a>, on Shehabi, A., et al., <i>2024 United States Data Center Energy Usage Report</i>, LBNL.</li>
+    <li>International Energy Agency (April 2025). <a href="https://www.iea.org/reports/energy-and-ai">Energy and AI</a>. IEA, Paris.</li>
+    <li>Gupta, U., et al. (2020). <a href="https://arxiv.org/abs/2011.02839">Chasing carbon: The elusive environmental footprint of computing</a>. arXiv:2011.02839.</li>
+    <li>Falk, S., et al. (2026). More than carbon: Cradle-to-grave environmental impacts of GenAI training on the Nvidia A100 GPU. <i>Environmental Impact Assessment Review</i> (Elsevier).</li>
+    <li>Dodge, J., et al. (2022). <a href="https://doi.org/10.1145/3531146.3533234">Measuring the carbon intensity of AI in cloud instances</a>. ACM FAccT 2022. Shows cloud region choice changes emissions most.</li>
+   </ol>
+  </div>
+  <div>
+   <h2>How AI was used</h2>
+   <p>Claude (Anthropic), running in Claude Code, helped read the papers, find and check the figures, write the code and draft the text. Every number in the tool was checked against the source listed for it. The device and network estimate marked * is our own assumption and is labelled as one.</p>
+   <h2 style="margin-top:28px">Why this tool</h2>
+   <p>Existing calculators each cover one thing: one AI model (EcoLogits), one website, or one streaming session on a global average grid. This one puts streaming and AI side by side across all three links, and adds where the data center sits, using 2026 facility-level data for U.S. hyperscale data centers.</p>
+  </div>
+ </div>
+</section>
+
+<footer class="band panel"><div class="wrap">Made for a class project on the footprint of everyday computing, December 2026. Figures are estimates; check the sources before reusing them.</div></footer>
+
+<script>
+{
+const US = 370;
+const LOCS = [
+ {id:"va",name:"Virginia",g:535,n:"142 hyperscale data centers, the most of any state. Grid: PJM."},
+ {id:"or",name:"Oregon",g:440,n:"56 hyperscale data centers."},
+ {id:"oh",name:"Ohio",g:535,n:"38 hyperscale data centers."},
+ {id:"ia",name:"Iowa",g:645,n:"26 hyperscale data centers."},
+ {id:"tx",name:"Texas",g:535,n:"22 hyperscale data centers."},
+ {id:"az",name:"Arizona",g:595,n:"12 hyperscale data centers."},
+ {id:"ne",name:"Nebraska",g:740,n:"8 hyperscale data centers."},
+ {id:"ok",name:"Oklahoma",g:740,n:"8 hyperscale data centers."},
+ {id:"il",name:"Illinois",g:535,n:"8 hyperscale data centers."},
+ {id:"wy",name:"Wyoming",g:1035,n:"2 hyperscale data centers, the most carbon-intensive supply in the top ten."},
+ {id:"hdc",name:"All U.S. hyperscale avg.",g:545,n:"Average across 403 U.S. hyperscale data centers."},
+ {id:"us",name:"U.S. grid average",g:370,n:"U.S. grid average, 2023 (EPA eGRID2023)."},
+ {id:"glb",name:"Google, location-based",g:345,n:"Google's 2024 fleet grid factor before clean-energy purchases (Elsworth et al., 2025)."},
+ {id:"gmb",name:"Google, market-based",g:94,n:"345 minus Google's 251 g/kWh credit for clean-energy purchases in 2024: our arithmetic from Elsworth et al., 2025."}
+];
+const ACT = {
+ p:{dev:0.03,net:0,dc:0.24,max:500,step:5},
+ i:{dev:0.03,net:0,dc:2.9,max:100,step:1},
+ v:{dev:55.4,net:17.7,dc:3.9,max:12,step:0.5}
+};
+const st = {p:20,i:2,v:2,loc:"va"};
+try{const s=JSON.parse(localStorage.getItem("wycl")||"null");if(s)Object.assign(st,s)}catch(e){}
+
+const $ = id => document.getElementById(id);
+const sel = $("loc");
+sel.innerHTML = LOCS.map(l=>`<option value="${l.id}">${l.name} · ${l.g} g/kWh</option>`).join("");
+if(!LOCS.some(l=>l.id===st.loc)) st.loc="va";
+sel.value = st.loc;
+
+const f = (x,d) => x>=100 ? Math.round(x).toLocaleString() : x>=10 ? x.toFixed(d??1).replace(/\.0$/,"") : x.toFixed(2).replace(/0$/,"").replace(/\.$/,"");
+const gfmt = g => g>=1000 ? (g/1000).toFixed(2)+" kg" : f(g)+" g";
+
+const leds = $("leds");
+let ledHTML="";
+[[484,30],[522,30],[560,30],[598,20]].forEach(([x,w])=>{for(let r=0;r<8;r++){ledHTML+=`<rect x="${x+4}" y="${100+r*12}" width="${w-8}" height="6" rx="1" fill="#2c343a"/><circle cx="${x+w-7}" cy="${103+r*12}" r="1.6" class="led" fill="#5b656d"/>`}});
+leds.innerHTML = ledHTML;
+const ledEls = [...document.querySelectorAll(".led")];
+
+function calc(){
+ let dev=0,net=0,dc=0;
+ for(const k of ["p","i","v"]){const a=ACT[k];dev+=st[k]*a.dev;net+=st[k]*a.net;dc+=st[k]*a.dc}
+ return {dev,net,dc,tot:dev+net+dc};
+}
+function render(){
+ for(const k of ["p","i","v"]) $(k+"v").textContent = k==="v" ? String(st[k]).replace(".5","½").replace(/^0½/,"½") : st[k];
+ const loc = LOCS.find(l=>l.id===st.loc);
+ $("locnote").textContent = loc.n;
+ const e = calc();
+ const cDev=e.dev*US/1000, cNet=e.net*US/1000, cDc=e.dc*loc.g/1000;
+ $("e-dev").textContent=f(e.dev); $("e-net").textContent=f(e.net); $("e-dc").textContent=f(e.dc);
+ $("c-dev").textContent=gfmt(cDev)+" CO₂"; $("c-net").textContent=gfmt(cNet)+" CO₂"; $("c-dc").textContent=gfmt(cDc)+" CO₂";
+ const T=e.tot||1;
+ $("s-dev").style.width=(e.dev/T*100)+"%"; $("s-net").style.width=(e.net/T*100)+"%"; $("s-dc").style.width=(e.dc/T*100)+"%";
+ $("tot-e").textContent = e.tot>=1000 ? (e.tot/1000).toFixed(2)+" kWh" : f(e.tot)+" Wh";
+ $("tot-c").textContent = gfmt(cDev+cNet+cDc)+" CO₂";
+ const share = e.tot? e.dc/e.tot*100 : 0;
+ $("dc-share").textContent = e.tot ? (share<1? share.toFixed(1): Math.round(share))+"%" : "–";
+ // insight
+ const aiDc = st.p*ACT.p.dc + st.i*ACT.i.dc, vDc = st.v*ACT.v.dc, vDev = st.v*(ACT.v.dev+ACT.v.net);
+ let msg;
+ if(!e.tot) msg="Add an activity to see where its energy goes.";
+ else if(st.v>0 && vDev>e.dc) msg=`Most of your energy is spent at home and on the wires: your screens and network use ${f(e.dev+e.net)} Wh, the data center ${f(e.dc)} Wh. ${aiDc>0 ? `AI flips that: nearly all of an AI request's energy is used in the data center, and AI is ${f(aiDc)} Wh of your ${f(e.dc)} Wh there.` : "Video barely touches the data center."}`;
+ else msg=`Almost all of this day's energy, ${Math.round(share)}%, is used inside the data center, so the grid behind it decides most of your carbon.`;
+ const lo=Math.min(...LOCS.slice(0,10).map(l=>l.g)), hi=Math.max(...LOCS.slice(0,10).map(l=>l.g));
+ if(e.dc>0) msg+=` Moving the same data center work from Oregon to Wyoming multiplies its carbon by ${(hi/lo).toFixed(1)}.`;
+ $("insight").textContent=msg;
+ // compare
+ const max = Math.max(...LOCS.map(l=>l.g));
+ $("cmp").innerHTML = LOCS.map(l=>{const g=e.dc*l.g/1000;return `<div class="bar${l.id===st.loc?" on":""}"><span>${l.name}</span><span class="t"><i style="width:${l.g/max*100}%"></i></span><span class="n">${gfmt(g)}</span></div>`}).join("");
+ // people
+ const perYear = e.dc*365; // Wh
+ $("people").textContent = perYear ? (0.15e12/perYear>=1e6 ? (0.15e12/perYear/1e6).toFixed(1)+" million" : Math.round(0.15e12/perYear).toLocaleString()) : "–";
+ // leds glow with data-center share
+ const lit = Math.round(Math.min(1, e.dc/40)*ledEls.length);
+ ledEls.forEach((c,i)=>c.setAttribute("fill", i<lit ? "#e8251a" : "#5b656d"));
+ try{localStorage.setItem("wycl",JSON.stringify(st))}catch(err){}
+}
+for(const k of ["p","i","v"]){
+ $(k+"-").addEventListener("click",()=>{st[k]=Math.max(0,+(st[k]-ACT[k].step).toFixed(1));render()});
+ $(k+"+").addEventListener("click",()=>{st[k]=Math.min(ACT[k].max,+(st[k]+ACT[k].step).toFixed(1));render()});
+}
+sel.addEventListener("change",()=>{st.loc=sel.value;render()});
+render();
+}
+</script>
+</body>
+</html>
